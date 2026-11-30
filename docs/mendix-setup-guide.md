@@ -11,24 +11,24 @@ For both REST and RabbitMQ, map event times to Mendix `Date and time` values int
 1. Create an `Integration` module in Mendix. For each JSON request or response your app uses, create a **JSON Structure** and the import or export mapping you need. Prefer non-persistent entities for these temporary messages.
 2. Add a **Published REST Service** at `rest/integration/v1`. Add the `POST /orders` operation in the DC app, with an import mapping for the request and an export mapping for the response.
 3. In a microflow, validate the imported fields before saving anything to your app's domain model. Return the agreed HTTP status and error body when a request fails.
-4. In the CT app, use **Call REST Service** in a microflow. Store the DC app's base URL in an environment-specific constant.
+4. In the CT app, use **Call REST Service** in a microflow. Store the DC app's base URL in an environment-specific constant. The URL must be reachable from the CT runtime; `localhost` only works if both apps run on the same machine.
 5. Test `POST /orders` in Postman before connecting the apps. The API specification tells you what to build, but it does not implement the service for you.
 
 Mendix docs: [Publish REST](https://docs.mendix.com/refguide/publish-a-rest-service/) · [Consume REST](https://docs.mendix.com/howto/integration/consume-a-rest-service/)
 
 ## 2. Connect to the shared RabbitMQ broker
 
-Use the [RabbitMQ topology guide](rabbitmq-setup.md#2-route-messages-to-the-right-queue) to find your inbound queue name and the routing keys for messages you send.
+Email [Wouter Deen (group 7)](mailto:s.w.deen@student.utwente.nl) to request your team's RabbitMQ username and password. Include your Canvas group number and role. You do not need to request a queue or bindings separately. Allow one to two weekdays for a response.
 
-The broker operator (group 7) provisions the exchange, queues, and bindings before teams connect. The Mendix connector does not create them. Set `RabbitMQ.Host` to `rabbitmq.unsea.nl` and `RabbitMQ.PortNumber` to `5672`. See the [actor registry](actor-registry.md) for the virtual host and transport security notes. Use the AMQP endpoint.
+Use the AMQP endpoint: set `RabbitMQ.Host` to `rabbitmq.unsea.nl` and `RabbitMQ.PortNumber` to `5672`. AMQP TLS is not configured, so do not send sensitive data over this connection.
 
-Contact **Wouter Deen** to request your team's credentials and inbound queue. Include your Canvas group number and whether you're a CT or DC team. Don't wait until the last minute. Allow one to two weekdays for a response.
+Look up your inbound queue in the [actor registry](actor-registry.md). See the RabbitMQ topology guide for the [vhost and exchange](rabbitmq-setup.md#1-set-up-the-exchange-and-queues) and the [routing keys](rabbitmq-setup.md#2-route-messages-to-the-right-queue).
 
 ## 3. Install the Mendix connector
 
 1. In Mendix, import [RabbitMQ by RapidData Technologies](https://marketplace.mendix.com/link/component/305907/RapidData-Technologies/RabbitMQ) from the Marketplace. This guide uses module version `1.0.0` (listed minimum Mendix `11.6`, built with `11.12.2`). Check compatibility before importing. If you use a different connector, follow its own action names and instructions.
 2. Add the required JARs to your project’s `userlib`: [`amqp-client` 5.21.0 or newer](https://central.sonatype.com/artifact/com.rabbitmq/amqp-client) and [`slf4j-api` 2.0.13 or newer](https://central.sonatype.com/artifact/org.slf4j/slf4j-api). Check what is already there to avoid duplicate versions. Then synchronise the project directory and rebuild.
-3. Set `RabbitMQ.Host`, `RabbitMQ.PortNumber`, `RabbitMQ.UserNameRabbitMQ`, and `RabbitMQ.PasswordRabbitMQ` for your environment. Do not commit passwords.
+3. Set the host and port as described above. Set `RabbitMQ.UserNameRabbitMQ` and `RabbitMQ.PasswordRabbitMQ` for your environment. Do not commit passwords.
 
 ## 4. Send and receive messages
 

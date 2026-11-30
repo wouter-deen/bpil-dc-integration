@@ -4,7 +4,7 @@ This page defines the exchange, queues, and routing keys used by CT and DC. For 
 
 ## 1. Set up the exchange and queues
 
-A publisher sends a message to an **exchange**. The exchange uses the message's **routing key** to choose a **queue**, where the message waits for a consumer to read it.
+A publisher sends a message to an **exchange**. The exchange uses the message's **routing key** to choose a **queue**, where the message waits for a consumer to read it. Teams have inbound queues only; they publish directly to the exchange and do not need outbound queues.
 
 Use these settings:
 
@@ -23,7 +23,7 @@ Create the queues and their **bindings** (the routing rules below) before sendin
 
 ## 2. Route messages to the right queue
 
-Use your own Canvas group number in your inbound queue name. When publishing, use the receiving team's Canvas group number in the routing key. The table uses group `1` as an example.
+The Canvas group number is the actor's instance ID. Look up your inbound queue in the [actor registry](actor-registry.md). When publishing, use the **receiving team's** group number in the routing key. The table and AsyncAPI specs use group `1` as an example. A wrong number can route the message to another team or leave it unrouted.
 
 | Routing key                 | Destination queue | Sent by | Message type             |
 | --------------------------- | ----------------- | ------- | ------------------------ |
