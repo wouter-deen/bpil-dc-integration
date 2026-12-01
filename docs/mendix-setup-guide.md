@@ -16,21 +16,29 @@ For both REST and RabbitMQ, map event times to Mendix `Date and time` values int
 
 Mendix docs: [Publish REST](https://docs.mendix.com/refguide/publish-a-rest-service/) · [Consume REST](https://docs.mendix.com/howto/integration/consume-a-rest-service/)
 
-## 2. Connect to the shared RabbitMQ broker
+## 2. Set up RabbitMQ in Mendix
 
-Email [Wouter Deen (group 7)](mailto:s.w.deen@student.utwente.nl) to request your team's RabbitMQ username and password. Include your Canvas group number and role. You do not need to request a queue or bindings separately. Allow one to two weekdays for a response.
+1. Email [Wouter Deen (group 7)](mailto:s.w.deen@student.utwente.nl) to request your team's RabbitMQ username and password. Include your Canvas group number and role. You do not need to request a queue or bindings separately. Allow one to two weekdays for a response; you can install the connector while you wait.
+2. Open your app in **Mendix Studio Pro**. Open the **Marketplace** from Studio Pro, search for [RabbitMQ by RapidData Technologies](https://marketplace.mendix.com/link/component/305907/RapidData-Technologies/RabbitMQ), and click **Download** to import it into your open app. Confirm that the `RabbitMQ` module appears in **App Explorer**. This guide uses module version `1.0.0` (listed minimum Mendix `11.6`, built with `11.12.2`). Check compatibility before importing. If you use a different connector, follow its own action names and instructions.
+3. Add the connector's Java libraries. A JAR is a Java library file; copy it into the app folder on disk, not into **App Explorer**.
+    1. In Studio Pro's top menu, select **App > Show App Directory in Explorer**. In the folder that opens, find the `.mpr` app file and open the `userlib` folder next to it. If `userlib` is missing, choose **App > Synchronize App Directory** in Studio Pro and check again. If it is still missing, create a folder named `userlib` next to the `.mpr` file.
+    2. In `userlib`, look for files beginning with `amqp-client-` and `slf4j-api-`. If you already have a compatible version of a library, keep it and skip that download. If you have an older version or see multiple versions, check with your team before replacing or removing files; another module may use them. Do not add a second version alongside an existing one.
+    3. For each missing library, open its Maven Central page and download the plain binary JAR: [`amqp-client` 5.21.0](https://central.sonatype.com/artifact/com.rabbitmq/amqp-client/5.21.0) (`amqp-client-5.21.0.jar`) and [`slf4j-api` 2.0.13](https://central.sonatype.com/artifact/org.slf4j/slf4j-api/2.0.13) (`slf4j-api-2.0.13.jar`). These are the minimum versions. Do not download the `-sources.jar`, `-javadoc.jar`, or `.pom` file. Copy the downloaded `.jar` files from **Downloads** into `userlib`. Do not unzip them.
+    4. Return to Studio Pro and select **App > Synchronize App Directory** (or press **F4**). If the app is running locally, stop it. Click **Run Locally** to rebuild the app and check the **Console** for Java compilation errors. A successful build does not verify the broker connection.
+4. Configure the connector for the shared broker. For local testing, open **App Explorer > App > Settings**, select **Configurations**, edit the local configuration, and open its **Constants** tab. Add overrides for the constants below. For a deployed app, set the same overrides in that environment's configuration rather than editing the module defaults.
 
-Use the AMQP endpoint: set `RabbitMQ.Host` to `rabbitmq.unsea.nl` and `RabbitMQ.PortNumber` to `5672`. AMQP TLS is not configured, so do not send sensitive data over this connection.
+    | Constant                    | Value                         |
+    | --------------------------- | ----------------------------- |
+    | `RabbitMQ.Host`             | `rabbitmq.unsea.nl`           |
+    | `RabbitMQ.PortNumber`       | `5672`                        |
+    | `RabbitMQ.UserNameRabbitMQ` | Your team's RabbitMQ username |
+    | `RabbitMQ.PasswordRabbitMQ` | Your team's RabbitMQ password |
 
-Look up your inbound queue in the [actor registry](actor-registry.md). See the RabbitMQ topology guide for the [vhost and exchange](rabbitmq-setup.md#1-set-up-the-exchange-and-queues) and the [routing keys](rabbitmq-setup.md#2-route-messages-to-the-right-queue).
+    Do not commit passwords. AMQP TLS is not configured, so do not send sensitive data over this connection.
 
-## 3. Install the Mendix connector
+5. Look up your inbound queue in the [actor registry](actor-registry.md). See the RabbitMQ topology guide for the [vhost and exchange](rabbitmq-setup.md#1-set-up-the-exchange-and-queues) and the [routing keys](rabbitmq-setup.md#2-route-messages-to-the-right-queue).
 
-1. In Mendix, import [RabbitMQ by RapidData Technologies](https://marketplace.mendix.com/link/component/305907/RapidData-Technologies/RabbitMQ) from the Marketplace. This guide uses module version `1.0.0` (listed minimum Mendix `11.6`, built with `11.12.2`). Check compatibility before importing. If you use a different connector, follow its own action names and instructions.
-2. Add the required JARs to your project’s `userlib`: [`amqp-client` 5.21.0 or newer](https://central.sonatype.com/artifact/com.rabbitmq/amqp-client) and [`slf4j-api` 2.0.13 or newer](https://central.sonatype.com/artifact/org.slf4j/slf4j-api). Check what is already there to avoid duplicate versions. Then synchronise the project directory and rebuild.
-3. Set the host and port as described above. Set `RabbitMQ.UserNameRabbitMQ` and `RabbitMQ.PasswordRabbitMQ` for your environment. Do not commit passwords.
-
-## 4. Send and receive messages
+## 3. Send and receive messages
 
 **Send a message**
 
@@ -44,7 +52,7 @@ Look up your inbound queue in the [actor registry](actor-registry.md). See the R
 2. Save the raw JSON, identify the message type, and import it with the matching mapping. Validate it before applying the update.
 3. Run the microflow from a scheduled event or a bounded polling loop. Avoid overlapping runs. Choose a frequency that keeps updates responsive, and use the event timestamp in the payload when present rather than the time the message was polled.
 
-## 5. Test before connecting the teams
+## 4. Test before connecting the teams
 
 - Send one message and check that it reaches the right queue and updates the receiving app.
 - Try an empty queue, invalid JSON, a duplicate message, and messages arriving out of order.

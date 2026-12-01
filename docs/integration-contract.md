@@ -83,4 +83,4 @@ Use HTTP 400 for invalid requests, 409 for conflicts and 503 for temporary unava
 
 We use RabbitMQ for asynchronous updates between Control Towers and Distribution Centers, following the [publish–subscribe (pub/sub) pattern](https://www.geeksforgeeks.org/system-design/what-is-pub-sub/). Senders publish events to the `bpil.v1` direct exchange. RabbitMQ routes each event to queues whose bindings exactly match its routing key, and receiving teams consume events from their inbound queues.
 
-See the [RabbitMQ topology guide](rabbitmq-setup.md) for exchange settings, routing keys, and queue bindings, and the [Mendix setup guide](mendix-setup-guide.md#2-connect-to-the-shared-rabbitmq-broker) for how to connect to the broker and send and receive messages.
+See the [RabbitMQ topology guide](rabbitmq-setup.md) for exchange settings, routing keys, and queue bindings, and the [Mendix setup guide](mendix-setup-guide.md#2-set-up-rabbitmq-in-mendix) for how to connect to the broker and send and receive messages.

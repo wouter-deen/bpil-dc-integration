@@ -19,5 +19,5 @@ Look up your team's inbound queue by Canvas group number.
 
 Also see:
 
-- [Credentials and connection setup](mendix-setup-guide.md#2-connect-to-the-shared-rabbitmq-broker)
+- [Credentials and connection setup](mendix-setup-guide.md#2-set-up-rabbitmq-in-mendix)
 - [Routing and bindings](rabbitmq-setup.md#2-route-messages-to-the-right-queue)
