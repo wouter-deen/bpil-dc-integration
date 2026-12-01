@@ -1,26 +1,26 @@
+---
+config:
+    theme: default
+---
 sequenceDiagram
     participant TC as Transport Company
     participant CT as Control Tower
     participant DC as Distribution Center
     participant MQ as RabbitMQ
-    rect rgba(127, 127, 127, 0.1)
-        Note over CT,DC: 1. Submit order and book pickup
-        CT->>DC: POST /orders (no truck, ETA, or winning bid)
-        DC->>DC: Plan staging and reserve a dock for loading
-        Note over DC: Pickup is at least 24 hours after order acceptance
-        DC-->>CT: 200 dock_id, start_loading_time, estimated_departure_time
-        Note over CT,DC: start_loading_time is the booked pickup appointment, not an ETA
-    end
-    rect rgba(127, 127, 127, 0.1)
-        Note over TC,DC: 2. Run existing tender and record truck assignment
-        CT->>TC: Tender order using booked pickup appointment
-        TC-->>CT: Submit bids
-        CT->>CT: Select lowest eligible bid and identify truck
-        CT->>DC: POST /orders/{order_id}/truck-assignment
-        Note over CT,DC: Send truck_id and winning transport_cost
-        DC-->>CT: 204 assignment recorded (appointment unchanged)
-        CT->>TC: Confirm assignment and booked schedule
-    end
+    Note over CT,DC: 1. Submit order and book pickup
+    CT->>DC: POST /orders (no truck, ETA, or winning bid)
+    DC->>DC: Plan staging and reserve a dock for loading
+    Note over DC: Pickup is at least 24 hours after order acceptance
+    DC-->>CT: 200 dock_id, start_loading_time, estimated_departure_time
+    Note over CT,DC: start_loading_time is the booked pickup appointment, not an ETA
+    Note over TC,DC: 2. Run existing tender and record truck assignment
+    CT->>TC: Tender order using booked pickup appointment
+    TC-->>CT: Submit bids
+    CT->>CT: Select lowest eligible bid and identify truck
+    CT->>DC: POST /orders/{order_id}/truck-assignment
+    Note over CT,DC: Send truck_id and winning transport_cost
+    DC-->>CT: 204 assignment recorded (appointment unchanged)
+    CT->>TC: Confirm assignment and booked schedule
     Note over CT,MQ: 3. Track arrival and load
     Note over DC: Stage goods in time for the appointment
     loop ETA prediction changes before arrival
