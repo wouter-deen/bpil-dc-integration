@@ -6,45 +6,45 @@ sequenceDiagram
     participant TC as Transport Company
     participant CT as Control Tower
     participant DC as Distribution Center
-    participant MQ as RabbitMQ
+    participant MQ as RabbitMQ (bpil.v1)
     Note over CT,DC: 1. Submit order and book pickup
-    CT->>DC: POST /orders (no truck, ETA, or winning bid)
+    CT->>DC: OrderCreated — POST /orders<br/>(no truck, ETA, or winning bid)
     DC->>DC: Plan staging and reserve a dock for loading
     Note over DC: Pickup is at least 24 hours after order acceptance
-    DC-->>CT: 200 dock_id, start_loading_time, estimated_departure_time
+    DC-->>CT: LoadingScheduleCreated — HTTP 200 (POST /orders)<br/>dock_id, start_loading_time, estimated_departure_time
     Note over CT,DC: start_loading_time is the booked pickup appointment, not an ETA
     Note over TC,DC: 2. Run existing tender and record truck assignment
     CT->>TC: Tender order using booked pickup appointment
     TC-->>CT: Submit bids
     CT->>CT: Select lowest eligible bid and identify truck
-    CT->>DC: POST /orders/{order_id}/truck-assignment
+    CT->>DC: TruckAssigned — POST /orders/{order_id}/truck-assignment
     Note over CT,DC: Send truck_id and winning transport_cost
-    DC-->>CT: 204 assignment recorded (appointment unchanged)
+    DC-->>CT: HTTP 204 — assignment recorded (appointment unchanged)
     CT->>TC: Confirm assignment and booked schedule
     Note over CT,MQ: 3. Track arrival and load
     Note over DC: Stage goods in time for the appointment
     loop ETA prediction changes before arrival
-        CT->>MQ: Publish to dc.1.arrival.update
-        MQ-->>DC: incoming_order_update (arrival_time_at_dc)
+        CT->>MQ: LoadingScheduleUpdated<br/>Routing key: dc.1.arrival.update
+        MQ-->>DC: LoadingScheduleUpdated<br/>Queue: bpil.dc.1.in
         DC->>DC: Recalculate schedule as needed
         opt Schedule changed
-            DC->>MQ: Publish to ct.1.schedule.update
-            MQ-->>CT: outgoing_order_update
+            DC->>MQ: TruckETAUpdated<br/>Routing key: ct.1.schedule.update
+            MQ-->>CT: TruckETAUpdated<br/>Queue: bpil.ct.1.in
             CT->>TC: Relay updated schedule
         end
     end
     Note over TC,DC: Assigned truck physically arrives at the DC
-    CT->>MQ: Publish to dc.1.arrival.actual
-    MQ-->>DC: actual_arrival (actual_arrival_time_at_dc)
+    CT->>MQ: TruckArrived<br/>Routing key: dc.1.arrival.actual
+    MQ-->>DC: TruckArrived<br/>Queue: bpil.dc.1.in
     DC->>DC: Recalculate schedules for the arriving order and any other affected orders
     loop For each order whose schedule changed after actual arrival
-        DC->>MQ: Publish to ct.1.schedule.update
-        MQ-->>CT: outgoing_order_update (affected order_id)
+        DC->>MQ: TruckETAUpdated<br/>Routing key: ct.1.schedule.update
+        MQ-->>CT: TruckETAUpdated (affected order_id)<br/>Queue: bpil.ct.1.in
         CT->>TC: Relay updated schedule to the relevant TC
     end
     DC->>DC: Load only after confirmed arrival, staging completion, and dock availability
-    DC->>MQ: Publish to ct.1.loading.confirmation
-    MQ-->>CT: outgoing_loading_confirmation
+    DC->>MQ: LoadingCompleted<br/>Routing key: ct.1.loading.confirmation
+    MQ-->>CT: LoadingCompleted<br/>Queue: bpil.ct.1.in
     Note over CT: Wait for loading confirmations for all orders on this truck at this DC
     opt CT authorizes onward movement
         CT->>TC: Authorize departure
