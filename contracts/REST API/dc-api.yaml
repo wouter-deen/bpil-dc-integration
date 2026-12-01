@@ -9,7 +9,7 @@ paths:
     /orders:
         post:
             operationId: new_order
-            description: Creates a new order. The Control Tower determines staging and loading durations according to the case description and includes them in the initial order.
+            description: Creates a new order. The Distribution Center determines staging and loading durations when planning the order.
             requestBody:
                 required: true
                 content:
@@ -21,8 +21,7 @@ paths:
                             quantity: 50
                             order_price: 250
                             transport_cost: 73
-                            staging_duration: 25
-                            loading_duration: 10
+
                             arrival_time_at_dc: "2026-11-28T10:02:30Z"
                             truck_id: 301
                             control_tower_id: 1
@@ -65,8 +64,7 @@ components:
                 - quantity
                 - order_price
                 - transport_cost
-                - staging_duration
-                - loading_duration
+
                 - arrival_time_at_dc
                 - truck_id
                 - control_tower_id
@@ -90,16 +88,7 @@ components:
                     type: integer
                     minimum: 0
                     description: Winning bid amount for this order in standard cost units (CU), supplied by the CT after selecting the lowest-cost eligible TC.
-                staging_duration:
-                    type: integer
-                    minimum: 0
-                    maximum: 2147483647
-                    description: Staging duration in seconds.
-                loading_duration:
-                    type: integer
-                    minimum: 1
-                    maximum: 2147483647
-                    description: Positive loading duration in seconds.
+
                 arrival_time_at_dc:
                     type: string
                     format: date-time

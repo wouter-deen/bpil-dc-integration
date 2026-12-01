@@ -6,7 +6,7 @@ This contract follows the concepts and relationships defined in the [BPIL integr
 
 ## Scope and responsibilities
 
-Staging and loading are the primary tasks of DCs. Truck location tracking and determination of handling durations is done by CTs. All DC communication is with CTs. CTs relay relevant information to the executing TC, so DC never calls a TC. Tendering and consolidation (i.e., selecting the cheapest transport company for a given order) is managed by the CTs.
+DCs determine staging and loading durations and carry out both tasks. CTs track truck locations. All DC communication is with CTs. CTs relay relevant information to the executing TC, so DC never calls a TC. Tendering and consolidation (i.e., selecting the cheapest transport company for a given order) is managed by the CTs.
 
 ## Service catalogue
 
@@ -14,7 +14,7 @@ The service catalogue describes all the messages we have. Use the schema or mess
 
 | Catalogue name           | Sender → receiver | Schema or message name          | Endpoint or routing key              | Trigger                                                     |
 | ------------------------ | ----------------- | ------------------------------- | ------------------------------------ | ----------------------------------------------------------- |
-| `OrderCreated`           | CT → DC           | `new_order`                     | REST `POST /orders`                  | Assigned truck, ETA, and handling durations are known       |
+| `OrderCreated`           | CT → DC           | `new_order`                     | REST `POST /orders`                  | Assigned truck and ETA are known                            |
 | `LoadingScheduleCreated` | DC → CT           | `new_order_response`            | REST HTTP `200`                      | Initial schedule calculated                                 |
 | `LoadingScheduleUpdated` | CT → DC           | `incoming_order_update`         | RabbitMQ `dc.1.arrival.update`       | Expected arrival changes                                    |
 | `TruckETAUpdated`        | DC → CT           | `outgoing_order_update`         | RabbitMQ `ct.1.schedule.update`      | Planned dock, loading start, or estimated departure changes |
@@ -23,7 +23,7 @@ The service catalogue describes all the messages we have. Use the schema or mess
 
 ## Lifecycle from DC perspective
 
-1. CT sends the order with staging and loading durations in `POST /orders`. DC uses those durations to plan staging and reserve a dock slot, persists the initial schedule, and returns HTTP 200.
+1. CT sends the order in `POST /orders`. DC determines the staging and loading durations, plans staging, reserves a dock slot, persists the initial schedule, and returns HTTP 200.
 2. CT forwards the schedule (dock and time) to the relevant TC. DC stages goods in advance when feasible to reduce truck queue waiting time.
 3. CT publishes ETA revisions and DC recalculates schedules as needed. DC publishes changed loading schedules (e.g., changed dock or changed time). CT forwards latest schedule to TC.
 4. CT publishes actual arrival. DC loads only when truck is present, staging complete, and a dock is available. If actual arrival changes dock availability or loading plans, DC may reschedule the arriving order and other affected orders. DC publishes one schedule update per changed order, using that order’s `order_id`.
@@ -50,32 +50,28 @@ Use of standard units:
 
 #### Staging and loading
 
-The case description requires the CT to determine handling times. The CT includes both durations in the initial `new_order` payload. We propose the following deterministic rules.
-
-1. Staging a quantity $q$ of goods takes $t_s = \lceil q / 2 \rceil$ seconds. E.g., an order of $q = 100$ QU takes 50 seconds to stage.
-2. Loading a quantity $q$ of goods takes $t_l = \lceil q / 5 \rceil$ seconds. E.g., an order of $q = 100$ QU takes 20 seconds to load.
-3. Staging may begin before a truck arrives at the DC. Loading may only begin once the goods have been staged, the truck has arrived, and a loading dock is available.
-4. Each loading dock accommodates a maximum of one truck at a time. Each DC has 3 loading docks.
+1. Staging may begin before a truck arrives at the DC. Loading may only begin once the goods have been staged, the truck has arrived, and a loading dock is available.
+2. Each loading dock accommodates a maximum of one truck at a time. Each DC has 3 loading docks.
 
 #### Trucks and transportation
 
-5. A truck can carry a maximum of 100 QU.
-6. A truck carrying exactly 100 QU is considered a full truckload (FTL). A truck carrying less than 100 QU of cargo is considered a less-than-truckload (LTL).
-7. Multiple orders may be transported by the same truck, provided their combined quantity does not exceed the truck's capacity. Individual orders may not be split across trucks.
-8. Each TC initially operates 5 trucks.
-9. Trucks travel at a constant speed of 5 DU per second, regardless of their load.
-10. Unloading a quantity $q$ of goods at the customer takes $t_u = \lceil q / 5 \rceil$ seconds.
-11. Trucks cannot travel while being loaded or unloaded and cannot execute multiple journeys simultaneously. The CT is responsible for tracking their locations and movements.
+3. A truck can carry a maximum of 100 QU.
+4. A truck carrying exactly 100 QU is considered a full truckload (FTL). A truck carrying less than 100 QU of cargo is considered a less-than-truckload (LTL).
+5. Multiple orders may be transported by the same truck, provided their combined quantity does not exceed the truck's capacity. Individual orders may not be split across trucks.
+6. Each TC initially operates 5 trucks.
+7. Trucks travel at a constant speed of 5 DU per second, regardless of their load.
+8. Unloading a quantity $q$ of goods at the customer takes $t_u = \lceil q / 5 \rceil$ seconds.
+9. Trucks cannot travel while being loaded or unloaded and cannot execute multiple journeys simultaneously. The CT is responsible for tracking their locations and movements.
 
 #### Costs and revenue
 
 > [!WARNING]
 > The rules below are applicable to TCs and CTs, not DCs. Since this integration contract is written from the DC perspective, CTs and TCs are expected to discuss and finalize these rules among themselves. Note that CTs and DCs do NOT have money, nor do they earn it. Prices and costs are simulation values, not billing or payments by the CT or DC. This is an abstraction, we do not aim to mimic the real world.
 
-12. Operating a truck costs 1 CU per DU travelled, regardless of its load. Both loaded and empty journeys incur this cost.
-13. A truck incurs a cost of 0.5 CU per second while waiting, loading or unloading.
-14. TCs deterministically calculate their own bids based on expected costs and round the final total up to the nearest whole CU before submitting it. They do not deviate from these rules to gain an unfair advantage over other TCs.
-15. Before calling `POST /orders`, the CT selects the TC with the lowest eligible bid and sets `transport_cost` to the winning bid amount for that order. The CT also supplies `order_price`, the price of the order separate from transport. Both fields are required; the DC does not calculate them.
+10. Operating a truck costs 1 CU per DU travelled, regardless of its load. Both loaded and empty journeys incur this cost.
+11. A truck incurs a cost of 0.5 CU per second while waiting, loading or unloading.
+12. TCs deterministically calculate their own bids based on expected costs and round the final total up to the nearest whole CU before submitting it. They do not deviate from these rules to gain an unfair advantage over other TCs.
+13. Before calling `POST /orders`, the CT selects the TC with the lowest eligible bid and sets `transport_cost` to the winning bid amount for that order. The CT also supplies `order_price`, the price of the order separate from transport. Both fields are required; the DC does not calculate them.
 
 ## Communication rules
 

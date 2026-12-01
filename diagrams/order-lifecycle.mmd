@@ -3,8 +3,8 @@ sequenceDiagram
     participant CT as Control Tower
     participant DC as Distribution Center
     participant MQ as RabbitMQ
-    CT->>DC: POST /orders (new_order with handling times)
-    DC->>DC: Plan staging, reserve a dock slot, and persist schedule
+    CT->>DC: POST /orders (new_order)
+    DC->>DC: Set handling durations, plan staging, and reserve dock slot
     DC-->>CT: 200 new_order_response
     CT->>TC: Relay dock and planned times
     Note over DC: Stage goods before arrival when feasible

@@ -4,7 +4,7 @@ This guide is for both DC and CT teams. Use [REST](integration-contract.md) when
 
 ## 1. Connect the apps with REST
 
-The DC exposes `POST /orders`. The CT calls it with `staging_duration` and `loading_duration` as integer seconds, plus `order_price` and `transport_cost` as non-negative integers in CU. The CT supplies the winning TC bid amount for the order as `transport_cost`.
+The DC exposes `POST /orders`. The DC determines staging and loading durations locally. The CT sends `order_price` and `transport_cost` as non-negative integers in CU. The CT supplies the winning TC bid amount for the order as `transport_cost`.
 
 For both REST and RabbitMQ, map event times to Mendix `Date and time` values internally. Check that the wire format is a UTC string with whole seconds and a trailing `Z` (for example, `2026-11-28T10:02:00Z`), not a local date/time or a number. Use synchronized system clocks.
 
