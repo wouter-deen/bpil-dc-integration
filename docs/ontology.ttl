@@ -43,6 +43,11 @@
 :reservesSlot a owl:ObjectProperty ; rdfs:domain :LoadingSchedule ; rdfs:range :DockSlot .
 :slotAtDock a owl:ObjectProperty ; rdfs:domain :DockSlot ; rdfs:range :LoadingDock .
 
+:orderPrice a owl:DatatypeProperty ; rdfs:domain :Order ; rdfs:range xsd:nonNegativeInteger ;
+    rdfs:comment "Price of the order in CU, separate from transport cost."@en .
+:transportCost a owl:DatatypeProperty ; rdfs:domain :Order ; rdfs:range xsd:nonNegativeInteger ;
+    rdfs:comment "Winning bid amount for the order in CU from the lowest-cost eligible TC selected by the CT."@en .
+
 :Unit a owl:Class .
 :QU a owl:NamedIndividual, :Unit ; rdfs:label "Standard quantity unit"@en .
 :DU a owl:NamedIndividual, :Unit ; rdfs:label "Standard distance unit"@en .

@@ -1,6 +1,6 @@
 # DC–CT integration contract
 
-Version 0.1.0 | Proposed for agreement
+Version 0.1.2 | Proposed for agreement
 
 This contract follows the concepts and relationships defined in the [BPIL integration ontology](ontology.md).
 
@@ -39,9 +39,9 @@ Use of standard units:
 - Event times in REST and RabbitMQ use ISO 8601 UTC strings at whole-second precision (`YYYY-MM-DDTHH:mm:ssZ`, e.g., `2026-11-28T10:02:00Z`).
 - Durations use integer seconds, not timestamp strings.
 - Quantity fields use shared standard quantity units (QU).
-- Cost fields use shared standard cost units (CU).
+- Price and cost fields use shared standard cost units (CU).
 - Distance fields use shared standard distance units (DU).
-- Duration, quantity and distance values are non-negative integers. Cost values may have up to two decimal places.
+- Duration, quantity, distance, price and cost amounts are non-negative integers. Per-unit operating rates may be fractional.
 - Round calculated durations up to the nearest whole second.
 
 **Simulation timing.** Schedule simulated events seconds or minutes apart, not hours or days apart, so we can watch the business process integrations run end to end in real time. For example, an order sent at `2026-11-28T10:02:00Z` could have an ETA of `2026-11-28T10:03:00Z`, one real minute later. These are ordinary UTC date-time values: the CT, DC and TC use synchronized system clocks, with no separate simulation clock or shared start time.
@@ -70,11 +70,12 @@ The case description requires the CT to determine handling times. The CT include
 #### Costs and revenue
 
 > [!WARNING]
-> The rules below are applicable to TCs and CTs, not DCs. Since this integration contract is written from the DC perspective, CTs and TCs are expected to discuss and finalize these rules among themselves. Note that CTs and DCs do NOT have money, nor do they earn it. CUs are ONLY relevant for selecting the cheapest TC to transport (an) order(s). This is an abstraction, we do not aim to mimic the real world.
+> The rules below are applicable to TCs and CTs, not DCs. Since this integration contract is written from the DC perspective, CTs and TCs are expected to discuss and finalize these rules among themselves. Note that CTs and DCs do NOT have money, nor do they earn it. Prices and costs are simulation values, not billing or payments by the CT or DC. This is an abstraction, we do not aim to mimic the real world.
 
 12. Operating a truck costs 1 CU per DU travelled, regardless of its load. Both loaded and empty journeys incur this cost.
 13. A truck incurs a cost of 0.5 CU per second while waiting, loading or unloading.
-14. TCs deterministically calculate their own bids based on expected costs, and do not deviate from these rules to gain an unfair advantage over other TCs.
+14. TCs deterministically calculate their own bids based on expected costs and round the final total up to the nearest whole CU before submitting it. They do not deviate from these rules to gain an unfair advantage over other TCs.
+15. Before calling `POST /orders`, the CT selects the TC with the lowest eligible bid and sets `transport_cost` to the winning bid amount for that order. The CT also supplies `order_price`, the price of the order separate from transport. Both fields are required; the DC does not calculate them.
 
 ## Communication rules
 
