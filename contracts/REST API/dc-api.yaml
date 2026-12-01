@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
     title: DC REST API
-    version: 0.1.0
+    version: 0.2.0
     description: "Draft DC\u2013CT integration; base URL is illustrative."
 servers:
     - url: http://localhost:8080/rest/integration/v1
@@ -9,7 +9,7 @@ paths:
     /orders:
         post:
             operationId: new_order
-            description: Creates a new order. The Distribution Center determines staging and loading durations when planning the order.
+            description: Creates an unassigned order and reserves a pickup appointment. The DC plans staging and reserves a dock so the goods can be ready by the appointment, at least 24 hours after order acceptance.
             requestBody:
                 required: true
                 content:
@@ -20,10 +20,7 @@ paths:
                             order_id: 1001
                             quantity: 50
                             order_price: 250
-                            transport_cost: 73
 
-                            arrival_time_at_dc: "2026-11-28T10:02:30Z"
-                            truck_id: 301
                             control_tower_id: 1
             responses:
                 "200":
@@ -35,8 +32,8 @@ paths:
                             example:
                                 order_id: 1001
                                 dock_id: 2
-                                start_loading_time: "2026-11-28T10:02:30Z"
-                                estimated_departure_time: "2026-11-28T10:02:40Z"
+                                start_loading_time: "2026-11-29T10:02:30Z"
+                                estimated_departure_time: "2026-11-29T10:02:40Z"
                 "400":
                     description: Invalid payload
                     content:
@@ -55,6 +52,54 @@ paths:
                         application/json:
                             schema:
                                 $ref: "#/components/schemas/Error"
+    /orders/{order_id}/truck-assignment:
+        post:
+            operationId: assign_truck
+            description: Records the selected truck and winning bid after tendering. Does not change the booked pickup appointment.
+            parameters:
+                - name: order_id
+                  in: path
+                  required: true
+                  schema:
+                      type: integer
+                      minimum: 1
+                      maximum: 2147483647
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/truck_assignment"
+                        example:
+                            truck_id: 301
+                            transport_cost: 73
+            responses:
+                "204":
+                    description: Assignment recorded (or the same assignment was already recorded)
+                "400":
+                    description: Invalid payload or order ID
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                "404":
+                    description: Order not found
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                "409":
+                    description: Order already has a different assignment
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
+                "503":
+                    description: Dependency temporarily unavailable
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/Error"
 components:
     schemas:
         new_order:
@@ -63,10 +108,6 @@ components:
                 - order_id
                 - quantity
                 - order_price
-                - transport_cost
-
-                - arrival_time_at_dc
-                - truck_id
                 - control_tower_id
             additionalProperties: false
             properties:
@@ -84,26 +125,27 @@ components:
                     type: integer
                     minimum: 0
                     description: Price of the order in standard cost units (CU), separate from transport cost.
-                transport_cost:
-                    type: integer
-                    minimum: 0
-                    description: Winning bid amount for this order in standard cost units (CU), supplied by the CT after selecting the lowest-cost eligible TC.
-
-                arrival_time_at_dc:
-                    type: string
-                    format: date-time
-                    pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
-                    description: Expected arrival as a UTC timestamp with whole-second precision.
-                truck_id:
-                    type: integer
-                    minimum: 1
-                    maximum: 2147483647
-                    description: Globally unique truck ID.
                 control_tower_id:
                     type: integer
                     minimum: 1
                     maximum: 2147483647
                     description: CT instance ID.
+        truck_assignment:
+            type: object
+            required:
+                - truck_id
+                - transport_cost
+            additionalProperties: false
+            properties:
+                truck_id:
+                    type: integer
+                    minimum: 1
+                    maximum: 2147483647
+                    description: Globally unique truck ID.
+                transport_cost:
+                    type: integer
+                    minimum: 0
+                    description: Winning bid amount for this order in standard cost units (CU), supplied by the CT after selecting the lowest-cost eligible TC.
         new_order_response:
             type: object
             required:
@@ -127,7 +169,7 @@ components:
                     type: string
                     format: date-time
                     pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
-                    description: Planned loading start as a UTC timestamp with whole-second precision.
+                    description: Booked pickup appointment and planned loading start in whole-second UTC. The selected truck is expected at the DC by this time.
                 estimated_departure_time:
                     type: string
                     format: date-time

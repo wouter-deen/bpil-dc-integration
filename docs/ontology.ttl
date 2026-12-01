@@ -12,7 +12,7 @@
 :ControlTower a owl:Class ; rdfs:subClassOf :Actor ; rdfs:label "Control Tower (CT)"@en .
 :TransportCompany a owl:Class ; rdfs:subClassOf :Actor ; rdfs:label "Transport Company (TC)"@en .
 :Customer a owl:Class ; rdfs:subClassOf :Actor .
-:Order a owl:Class ; rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :assignedTruck ; owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :Truck ] .
+:Order a owl:Class ; rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :assignedTruck ; owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass :Truck ] .
 :Truck a owl:Class .
 :LoadingDock a owl:Class .
 :LoadingSchedule a owl:Class .

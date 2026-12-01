@@ -10,17 +10,18 @@ This guide is based on the [formal OWL ontology](ontology.ttl), which you can op
 | Actor       | Control Tower (CT)              | Coordinates tendering and consolidation, tracks truck movements, and relays schedules to the executing TC.                                                                                                       |
 | Actor       | Transport Company (TC)          | Operates trucks, calculates bids, and executes transport. Its interface with the CT is outside this contract.                                                                                                    |
 | Actor       | Customer                        | Destination where goods are unloaded. No customer interface is defined here.                                                                                                                                     |
-| Object      | Order                           | Quantity of goods to transport. The CT allocates its globally unique ID and assigns it to one truck. An order is not split across trucks.                                                                        |
+| Object      | Order                           | Quantity of goods to transport. The CT allocates its globally unique ID. The order has no truck at submission and may later be assigned to one truck. An order is not split across trucks.                                                                        |
 | Object      | Truck                           | Vehicle that can carry one or more orders within its 100 QU capacity. Exactly 100 QU is a full truckload (FTL). A load of less than 100 QU is a less-than-truckload (LTL).                                       |
 | Object      | Loading dock                    | DC-local resource that accommodates at most one truck at a time. The proposed rules give each DC three docks.                                                                                                    |
-| Plan        | Loading schedule                | Per-order plan for a dock, a loading start, and an estimated departure. The DC creates it and may revise it as conditions change.                                                                                |
+| Plan        | Loading schedule                | Per-order plan for a dock, a loading start, and an estimated departure. The DC books it before tendering and may revise it as conditions change.                                                                                |
 | Plan        | Dock slot                       | Reservation of dock time used to carry out a loading schedule. Not a separate wire object.                                                                                                                       |
-| Activity    | Tendering and bid               | CT-coordinated carrier selection. TCs calculate bids from expected transport costs.                                                                                                                              |
+| Activity    | Tendering and bid               | CT-coordinated carrier selection against the booked pickup appointment. TCs calculate bids from expected transport costs.                                                                                                                              |
 | Activity    | Consolidation                   | Multiple orders assigned to one truck within its capacity. Those orders remain individually identified.                                                                                                          |
 | Activity    | Staging                         | Preparing goods before loading. Staging may start before the truck arrives.                                                                                                                                      |
 | Activity    | Loading                         | Putting staged goods onto a truck. Requires confirmed arrival, completed staging, and an available dock.                                                                                                         |
 | Activity    | Journey and unloading           | Transport movement and removal of goods at the customer. A truck cannot travel during loading or unloading, or run simultaneous journeys.                                                                        |
 | Time        | Estimated time of arrival (ETA) | Prediction of when a truck will reach the DC. An ETA can change and does not confirm arrival.                                                                                                                    |
+| Time        | Pickup appointment              | DC-booked time by which the truck is expected at the DC; initially at least 24 hours after order acceptance in shared integrations. |
 | Time        | Actual arrival                  | Confirmed physical arrival at the DC.                                                                                                                                                                            |
 | Time        | Estimated departure             | Planned departure, no earlier than planned loading start plus loading duration. Not a departure authorization or confirmation.                                                                                   |
 | Measurement | Order price and transport cost  | The order price is separate from transport. The transport cost is the winning bid amount for the order from the lowest-cost eligible TC selected by the CT. Both are non-negative integers in CU.                |
@@ -33,7 +34,7 @@ Read each arrow as a subject–relationship–object statement. The graph shows 
 
 ```mermaid
 flowchart TD
-    CT[Control Tower] -->|assigns| Order
+    CT[Control Tower] -->|assigns after tendering| Order
     CT -->|tracks| Truck
     TC[Transport Company] -->|operates| Truck
     Truck -->|carries| Order
@@ -52,7 +53,7 @@ One arrival can affect schedules for other orders. The DC reports one update per
 
 | Term                          | Meaning                                                                                                                                                                                                       |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REST / OpenAPI / Swagger UI   | Synchronous order submission and schedule response. OpenAPI defines the contract, and Swagger UI lets you browse it.                                                                                          |
+| REST / OpenAPI / Swagger UI   | Synchronous order submission, schedule response, and truck assignment. OpenAPI defines the contract, and Swagger UI lets you browse it.                                                                                          |
 | RabbitMQ / AMQP / AsyncAPI    | Asynchronous order updates, arrivals, schedule changes, and confirmations. AMQP is the broker protocol and AsyncAPI describes the channels, operations, and messages.                                         |
 | Broker / virtual host         | RabbitMQ service and the namespace for its messaging resources (example virtual host: `/`).                                                                                                                   |
 | Direct exchange               | `bpil.v1` routes publications by exact routing-key match to bound queues.                                                                                                                                     |

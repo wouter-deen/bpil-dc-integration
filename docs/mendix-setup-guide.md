@@ -4,15 +4,15 @@ This guide is for both DC and CT teams. Use [REST](integration-contract.md) when
 
 ## 1. Connect the apps with REST
 
-The DC exposes `POST /orders`. The DC determines staging and loading durations locally. The CT sends `order_price` and `transport_cost` as non-negative integers in CU. The CT supplies the winning TC bid amount for the order as `transport_cost`.
+The CT calls `POST /orders` with the order details and `order_price`, before it knows the truck, ETA, or winning bid. The DC plans staging and reserves a dock, then returns the pickup appointment (`start_loading_time`), at least 24 hours after accepting the order. The CT tenders against that appointment and then calls `POST /orders/{order_id}/truck-assignment` with `truck_id` and the winning bid as `transport_cost`. Both price fields use non-negative integer CU.
 
 For both REST and RabbitMQ, map event times to Mendix `Date and time` values internally. Check that the wire format is a UTC string with whole seconds and a trailing `Z` (for example, `2026-11-28T10:02:00Z`), not a local date/time or a number. Use synchronized system clocks.
 
 1. Create an `Integration` module in Mendix. For each JSON request or response your app uses, create a **JSON Structure** and the import or export mapping you need. Prefer non-persistent entities for these temporary messages.
-2. Add a **Published REST Service** at `rest/integration/v1`. Add the `POST /orders` operation in the DC app, with an import mapping for the request and an export mapping for the response.
+2. Add a **Published REST Service** at `rest/integration/v1`. Add both POST operations in the DC app. Create import mappings for both requests and an export mapping for the order response. Truck assignment returns HTTP 204 with no body.
 3. In a microflow, validate the imported fields before saving anything to your app's domain model. Return the agreed HTTP status and error body when a request fails.
 4. In the CT app, use **Call REST Service** in a microflow. Store the DC app's base URL in an environment-specific constant. The URL must be reachable from the CT runtime; `localhost` only works if both apps run on the same machine.
-5. Test `POST /orders` in Postman before connecting the apps. The API specification tells you what to build, but it does not implement the service for you.
+5. Test both REST operations in Postman before connecting the apps. Check that the order can be created without an assignment, that the shared 24-hour minimum is met, and that assigning a truck leaves the appointment unchanged. Use a shorter lead time only for isolated internal testing. The API specification tells you what to build, but it does not implement the service for you.
 
 Mendix docs: [Publish REST](https://docs.mendix.com/refguide/publish-a-rest-service/) · [Consume REST](https://docs.mendix.com/howto/integration/consume-a-rest-service/)
 

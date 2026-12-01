@@ -3,11 +3,16 @@ sequenceDiagram
     participant CT as Control Tower
     participant DC as Distribution Center
     participant MQ as RabbitMQ
-    CT->>DC: POST /orders (new_order)
-    DC->>DC: Set handling durations, plan staging, and reserve dock slot
-    DC-->>CT: 200 new_order_response
-    CT->>TC: Relay dock and planned times
-    Note over DC: Stage goods before arrival when feasible
+    CT->>DC: POST /orders (no truck, ETA, or winning bid)
+    DC->>DC: Plan staging and reserve a dock slot at least 24 hours ahead
+    DC-->>CT: 200 booked pickup appointment, dock, and estimated departure
+    CT->>TC: Tender order using booked pickup appointment
+    TC-->>CT: Submit bids (existing CT–TC flow)
+    CT->>CT: Select TC and truck
+    CT->>DC: POST /orders/{order_id}/truck-assignment (truck_id, transport_cost)
+    DC-->>CT: 204 assignment recorded
+    CT->>TC: Confirm assignment and booked schedule
+    Note over DC: Stage goods in time for the appointment
     loop ETA changes before arrival
         CT->>MQ: Publish to dc.1.arrival.update
         MQ-->>DC: incoming_order_update (arrival_time_at_dc)

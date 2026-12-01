@@ -17,6 +17,8 @@ Pushes to `main` redeploy both pages together.
 
 ## Integration flow
 
+The CT sends an unassigned order. The DC books a pickup appointment at least 24 hours ahead so it can reserve a dock and stage the goods. The CT tenders against that appointment, then confirms the selected truck with the DC.
+
 ### Collaboration overview
 
 <img src="diagrams/supply-chain-collaboration.svg" alt="Supply-chain collaboration between the Transport Company, Control Tower, and Distribution Center" width="560">
