@@ -10,7 +10,7 @@ Staging and loading are the primary tasks of DCs. Truck location tracking and de
 
 ## Service catalogue
 
-The catalogue names are business labels. In particular, `LoadingScheduleUpdated` carries a revised ETA from the CT, while `TruckETAUpdated` carries a revised loading schedule from the DC. Use the schema or message name when looking up payloads in [OpenAPI](../contracts/REST%20API/dc-api.yaml) or AsyncAPI ([DC](../contracts/RabbitMQ/dc-asyncapi.yaml), [CT](../contracts/RabbitMQ/ct-asyncapi.yaml)). Use the receiving group’s number on Canvas as the numeric segment of each RabbitMQ routing key. The examples below use group `1`. See the [RabbitMQ topology](rabbitmq-setup.md) for queue bindings.
+The service catalogue describes all the messages we have. Use the schema or message name when looking up message payloads in [OpenAPI](../contracts/REST%20API/dc-api.yaml) or AsyncAPI ([DC](../contracts/RabbitMQ/dc-asyncapi.yaml), [CT](../contracts/RabbitMQ/ct-asyncapi.yaml)). Use the receiving group's number on Canvas as the numeric segment of each RabbitMQ routing key. The examples below use group `1`. See the [RabbitMQ topology](rabbitmq-setup.md) for queue bindings.
 
 | Catalogue name           | Sender → receiver | Schema or message name          | Endpoint or routing key              | Trigger                                                     |
 | ------------------------ | ----------------- | ------------------------------- | ------------------------------------ | ----------------------------------------------------------- |
