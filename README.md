@@ -21,7 +21,7 @@ The CT sends an unassigned order. The DC books a pickup appointment at least 24 
 
 ### Collaboration overview
 
-<img src="diagrams/supply-chain-collaboration.svg" alt="Supply-chain collaboration between the Transport Company, Control Tower, and Distribution Center" width="560">
+[![Supply-chain collaboration between the Transport Company, Control Tower, and Distribution Center](diagrams/supply-chain-collaboration.svg)](diagrams/supply-chain-collaboration.svg)
 
 ### Complete order flow
 

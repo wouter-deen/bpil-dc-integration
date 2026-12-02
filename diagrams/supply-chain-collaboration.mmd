@@ -1,25 +1,29 @@
 ---
 config:
-    layout: grid
+    layout: elk
     htmlLabels: false
-    grid:
-        rowGap: 95
-        columnGap: 100
+    themeCSS: |
+        .edgeLabel rect { opacity: 1; }
+        /* Keep the broker title clear of the arrows entering the exchange. */
+        .cluster-label text { transform-box: fill-box; transform: translateX(-100%); }
 ---
 flowchart TB
-    TC[Transport Company]@{ row: 1, column: 1 }
-    CT[Control Tower]@{ row: 2, column: 1 }
-    DC[Distribution Center]@{ row: 2, column: 3 }
-    MQ[(RabbitMQ direct exchange)]@{ row: 3, column: 2 }
-    CTQ[bpil.ct.1.in]@{ row: 4, column: 1 }
-    DCQ[bpil.dc.1.in]@{ row: 4, column: 3 }
+    TC[Transport Company]
+    CT[Control Tower]
+    DC[Distribution Center]
 
-    TC <-->|Tendering and dispatch under CT–TC agreement| CT
-    CT -->|Submit order, then confirm truck after bidding| DC
-    DC -->|Book pickup at least 24 hours ahead, before bidding| CT
-    CT -->|dc.1.arrival.update<br/>dc.1.arrival.actual| MQ
-    DC -->|ct.1.schedule.update<br/>ct.1.loading.confirmation| MQ
-    MQ --> DCQ
-    MQ --> CTQ
-    DCQ -->|ETA updates and actual arrivals| DC
-    CTQ -->|Schedule updates and loading confirmations| CT
+    subgraph BROKER[RabbitMQ]
+        MQ[(bpil.v1)]
+        CTQ[bpil.ct.1.in]
+        DCQ[bpil.dc.1.in]
+        MQ --> DCQ
+        MQ --> CTQ
+    end
+
+    TC <--> CT
+    CT -->|"OrderCreated<br/>(POST /orders)<br/>TruckAssigned<br/>(POST /orders/{order_id}/<br/>truck-assignment)"| DC
+    DC -->|"LoadingScheduleCreated<br/>HTTP 200 (POST /orders)"| CT
+    CT -->|"LoadingScheduleUpdated<br/>(dc.1.arrival.update)<br/>TruckArrived<br/>(dc.1.arrival.actual)"| MQ
+    DC -->|"TruckETAUpdated<br/>(ct.1.schedule.update)<br/>LoadingCompleted<br/>(ct.1.loading.confirmation)"| MQ
+    DCQ --> DC
+    CTQ --> CT
