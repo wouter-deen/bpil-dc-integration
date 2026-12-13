@@ -31,9 +31,16 @@ The Canvas group number is the actor's instance ID. Look up your inbound queue i
 | `dc.`\(x\)`.arrival.actual`       | `bpil.dc.`\(x\)`.in` | CT      | `TruckArrived`           |
 | `ct.`\(y\)`.schedule.update`      | `bpil.ct.`\(y\)`.in` | DC      | `TruckETAUpdated`        |
 | `ct.`\(y\)`.loading.confirmation` | `bpil.ct.`\(y\)`.in` | DC      | `LoadingCompleted`       |
-| `tc.`\(z\)`.offer.new`            | `bpil.tc.`\(z\)`.in` | —       | Offer new                |
-| `tc.`\(z\)`.offer.response`       | `bpil.tc.`\(z\)`.in` | —       | Offer response           |
-| `tc.`\(z\)`.offer.closed`         | `bpil.tc.`\(z\)`.in` | —       | Offer closed             |
+| `ct.`\(y\)`.tc.price_offer`       | `bpil.ct.`\(y\)`.in` | TC      | `price_offer`            |
+| `ct.`\(y\)`.tc.truck_move`        | `bpil.ct.`\(y\)`.in` | TC      | `truck_move`             |
+| `ct.`\(y\)`.tc.handover_notice`   | `bpil.ct.`\(y\)`.in` | TC      | `handover_notice`        |
+| `tc.`\(z\)`.ct.request`           | `bpil.tc.`\(z\)`.in` | CT      | `transport_request`      |
+| `tc.`\(z\)`.ct.confirmation`      | `bpil.tc.`\(z\)`.in` | CT      | `confirmation`           |
+| `tc.`\(z\)`.offer.new`            | `bpil.tc.`\(z\)`.in` | TC      | `transport_offer`        |
+| `tc.`\(z\)`.offer.response`       | `bpil.tc.`\(z\)`.in` | TC      | `offer_response`         |
+| `tc.`\(z\)`.offer.closed`         | `bpil.tc.`\(z\)`.in` | TC      | `offer_closed`           |
+
+The current CT groups are \(y \in \{1, 2\}\) and TC groups are \(z \in \{9, 10, 11, 12, 17\}\), as listed in the [actor registry](actor-registry.md). Bind each listed key individually because `bpil.v1` is a direct exchange. The `message_type` in the JSON body remains the source of truth; routing keys are used for routing only. CT–TC payload schemas remain outside the scope of this DC–CT contract.
 
 The [integration contract](integration-contract.md) also lists `TruckLoaded` (DC → CT) for when the truck has finished loading **and departed**. It is separate from `LoadingCompleted`, which is sent when loading finishes. The routing key and payload for `TruckLoaded` still need to be agreed.
 
