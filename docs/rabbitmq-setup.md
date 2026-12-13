@@ -1,6 +1,6 @@
 # RabbitMQ topology
 
-This page defines the exchange, queues, and routing keys used by CT and DC. For application configuration, see the [Mendix setup guide](mendix-setup-guide.md).
+This page defines the exchange, queues, and routing keys used by CT, DC, and TC. For application configuration, see the [Mendix setup guide](mendix-setup-guide.md).
 
 ## 1. Set up the exchange and queues
 
@@ -23,16 +23,17 @@ Create the queues and their **bindings** (the routing rules below) before sendin
 
 ## 2. Route messages to the right queue
 
-The Canvas group number is the actor's instance ID. Look up your inbound queue in the [actor registry](actor-registry.md). When publishing, use the **receiving team's** group number in the routing key. The table and AsyncAPI specs use group `1` as an example. A wrong number can route the message to another team or leave it unrouted.
+The Canvas group number is the actor's instance ID. Look up your inbound queue in the [actor registry](actor-registry.md). When publishing, use the **receiving team's** group number in the routing key. In this table, \(x\), \(y\), and \(z\) stand for the group numbers of the receiving DC, CT, and TC, respectively. Substitute the actual group number; a wrong number can route the message to another team or leave it unrouted.
 
-| Routing key                 | Destination queue | Sent by | Message type             |
-| --------------------------- | ----------------- | ------- | ------------------------ |
-| `dc.1.arrival.update`       | `bpil.dc.1.in`    | CT      | `LoadingScheduleUpdated` |
-| `dc.1.arrival.actual`       | `bpil.dc.1.in`    | CT      | `TruckArrived`           |
-| `ct.1.schedule.update`      | `bpil.ct.1.in`    | DC      | `TruckETAUpdated`        |
-| `ct.1.loading.confirmation` | `bpil.ct.1.in`    | DC      | `LoadingCompleted`       |
-
-For example, CT sends a `LoadingScheduleUpdated` message to exchange `bpil.v1` with routing key `dc.1.arrival.update`. RabbitMQ places it in queue `bpil.dc.1.in`, which DC reads.
+| Routing key                       | Destination queue    | Sent by | Message type             |
+| --------------------------------- | -------------------- | ------- | ------------------------ |
+| `dc.`\(x\)`.arrival.update`       | `bpil.dc.`\(x\)`.in` | CT      | `LoadingScheduleUpdated` |
+| `dc.`\(x\)`.arrival.actual`       | `bpil.dc.`\(x\)`.in` | CT      | `TruckArrived`           |
+| `ct.`\(y\)`.schedule.update`      | `bpil.ct.`\(y\)`.in` | DC      | `TruckETAUpdated`        |
+| `ct.`\(y\)`.loading.confirmation` | `bpil.ct.`\(y\)`.in` | DC      | `LoadingCompleted`       |
+| `tc.`\(z\)`.offer.new`            | `bpil.tc.`\(z\)`.in` | —       | Offer new                |
+| `tc.`\(z\)`.offer.response`       | `bpil.tc.`\(z\)`.in` | —       | Offer response           |
+| `tc.`\(z\)`.offer.closed`         | `bpil.tc.`\(z\)`.in` | —       | Offer closed             |
 
 The [integration contract](integration-contract.md) also lists `TruckLoaded` (DC → CT) for when the truck has finished loading **and departed**. It is separate from `LoadingCompleted`, which is sent when loading finishes. The routing key and payload for `TruckLoaded` still need to be agreed.
 
