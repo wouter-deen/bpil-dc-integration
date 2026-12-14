@@ -34,8 +34,6 @@ Mendix docs: [Publish REST](https://docs.mendix.com/refguide/publish-a-rest-serv
     | `RabbitMQ.UserNameRabbitMQ` | Your team's RabbitMQ username |
     | `RabbitMQ.PasswordRabbitMQ` | Your team's RabbitMQ password |
 
-    Do not commit passwords. AMQP TLS is not configured, so do not send sensitive data over this connection.
-
 5. Look up your inbound queue in the [actor registry](actor-registry.md). See the RabbitMQ topology guide for the [vhost and exchange](rabbitmq-setup.md#1-set-up-the-exchange-and-queues) and the [routing keys](rabbitmq-setup.md#2-route-messages-to-the-right-queue).
 
 ## 3. Send and receive messages
