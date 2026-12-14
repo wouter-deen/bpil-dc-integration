@@ -4,7 +4,7 @@ This repo defines how Control Towers (CTs) and Distribution Centers (DCs) coordi
 
 ## Where to look
 
-- [`docs/`](docs/) — Start with the [integration contract](docs/integration-contract.md) and its service catalogue for message names and routing keys. This folder also contains the actor registry, ontology, and setup guides for [Mendix](docs/mendix-setup-guide.md) and [RabbitMQ](docs/rabbitmq-setup.md).
+- [`docs/`](docs/) — Start with the [integration contract](docs/integration-contract.md) and its message names and routing keys. This folder also contains the actor registry, ontology, and setup guides for [Mendix](docs/mendix-setup-guide.md) and [RabbitMQ](docs/rabbitmq-setup.md).
 - [`contracts/`](contracts/) — OpenAPI YAML for the DC REST API and AsyncAPI YAML for CT and DC RabbitMQ messaging. See the published API docs below for a human-readable format.
 - [`diagrams/`](diagrams/) — Diagrams of the collaboration overview and complete order flow.
 

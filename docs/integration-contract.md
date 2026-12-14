@@ -8,19 +8,19 @@ This contract follows the concepts and relationships defined in the [BPIL integr
 
 DCs determine staging and loading durations and carry out both tasks. CTs track truck locations. All DC communication is with CTs. CTs relay relevant information to the executing TC, so DC never calls a TC. Tendering and consolidation (i.e., selecting the cheapest transport company for a given order) is managed by the CTs.
 
-## Service catalogue
+## Message names and routing
 
-The service catalogue describes all the messages we have. Use the schema or message name when looking up message payloads in [OpenAPI](../contracts/REST%20API/dc-api.yaml) or AsyncAPI ([DC](../contracts/RabbitMQ/dc-asyncapi.yaml), [CT](../contracts/RabbitMQ/ct-asyncapi.yaml)). Use the receiving group's number on Canvas as the numeric segment of each RabbitMQ routing key. The examples below use group `1`. See the [RabbitMQ topology](rabbitmq-setup.md) for queue bindings.
+Use the schema or message name when looking up payloads in [OpenAPI](../contracts/REST%20API/dc-api.yaml) or AsyncAPI ([DC](../contracts/RabbitMQ/dc-asyncapi.yaml), [CT](../contracts/RabbitMQ/ct-asyncapi.yaml)). Use the receiving group's number on Canvas as the numeric segment of each RabbitMQ routing key. The examples below use group `1`. See the [RabbitMQ topology](rabbitmq-setup.md) for queue bindings.
 
-| Catalogue name           | Sender → receiver | Schema or message name          | Endpoint or routing key              | Trigger                                                     |
-| ------------------------ | ----------------- | ------------------------------- | ------------------------------------ | ----------------------------------------------------------- |
-| `OrderCreated`           | CT → DC           | `new_order`                     | REST `POST /orders`                  | CT receives a new order                            |
-| `LoadingScheduleCreated` | DC → CT           | `new_order_response`            | REST HTTP `200`                      | DC reserves the pickup appointment                          |
-| `TruckAssigned`          | CT → DC           | `truck_assignment`              | REST `POST /orders/{order_id}/truck-assignment` | CT selects a TC and truck after tendering |
-| `LoadingScheduleUpdated` | CT → DC           | `incoming_order_update`         | RabbitMQ `dc.1.arrival.update`       | Expected arrival changes                                    |
-| `TruckETAUpdated`        | DC → CT           | `outgoing_order_update`         | RabbitMQ `ct.1.schedule.update`      | Planned dock, loading start, or estimated departure changes |
-| `TruckArrived`           | CT → DC           | `actual_arrival`                | RabbitMQ `dc.1.arrival.actual`       | Truck physically reaches the DC                             |
-| `LoadingCompleted`       | DC → CT           | `outgoing_loading_confirmation` | RabbitMQ `ct.1.loading.confirmation` | Loading finishes for one order                              |
+| Schema or message name          | Sender → receiver | Endpoint or routing key                         | Trigger                                                     |
+| ------------------------------- | ----------------- | ----------------------------------------------- | ----------------------------------------------------------- |
+| `new_order`                     | CT → DC           | REST `POST /orders`                             | CT receives a new order                                     |
+| `new_order_response`            | DC → CT           | REST HTTP `200`                                 | DC reserves the pickup appointment                          |
+| `truck_assignment`              | CT → DC           | REST `POST /orders/{order_id}/truck-assignment` | CT selects a TC and truck after tendering                   |
+| `incoming_order_update`         | CT → DC           | RabbitMQ `dc.1.arrival.update`                  | Expected arrival changes                                    |
+| `outgoing_order_update`         | DC → CT           | RabbitMQ `ct.1.schedule.update`                 | Planned dock, loading start, or estimated departure changes |
+| `actual_arrival`                | CT → DC           | RabbitMQ `dc.1.arrival.actual`                  | Truck physically reaches the DC                             |
+| `outgoing_loading_confirmation` | DC → CT           | RabbitMQ `ct.1.loading.confirmation`            | Loading finishes for one order                              |
 
 ## Lifecycle from DC perspective
 

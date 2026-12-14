@@ -21,9 +21,9 @@ flowchart TB
     end
 
     TC <--> CT
-    CT -->|"OrderCreated<br/>(POST /orders)<br/>TruckAssigned<br/>(POST /orders/{order_id}/<br/>truck-assignment)"| DC
-    DC -->|"LoadingScheduleCreated<br/>HTTP 200 (POST /orders)"| CT
-    CT -->|"LoadingScheduleUpdated<br/>(dc.1.arrival.update)<br/>TruckArrived<br/>(dc.1.arrival.actual)"| MQ
-    DC -->|"TruckETAUpdated<br/>(ct.1.schedule.update)<br/>LoadingCompleted<br/>(ct.1.loading.confirmation)"| MQ
+    CT -->|"new_order<br/>(POST /orders)<br/>truck_assignment<br/>(POST /orders/{order_id}/<br/>truck-assignment)"| DC
+    DC -->|"new_order_response<br/>HTTP 200 (POST /orders)"| CT
+    CT -->|"incoming_order_update<br/>(dc.1.arrival.update)<br/>actual_arrival<br/>(dc.1.arrival.actual)"| MQ
+    DC -->|"outgoing_order_update<br/>(ct.1.schedule.update)<br/>outgoing_loading_confirmation<br/>(ct.1.loading.confirmation)"| MQ
     DCQ --> DC
     CTQ --> CT
